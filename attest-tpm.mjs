@@ -388,14 +388,14 @@ const Tbsi_Context_Create = () => {
     let tbs
 
     try {
-        tbs = koffi.load("tbs").func
+        tbs = koffi.load("tbs")
     } catch {
         throw new Error("`attestTPM.tpm` functions must run on Windows")
     }
 
-    const Tbsip_Submit_Command = tbs("Tbsip_Submit_Command", "int", ["int", "void *", "void *", "uint8 *", "int", "uint8 *", "uint8 *"])
+    const Tbsip_Submit_Command = tbs.func("Tbsip_Submit_Command", "int", ["int", "void *", "void *", "uint8 *", "int", "uint8 *", "uint8 *"])
     const contextResponse = new ArrayBuffer(4)
-    tbs("Tbsi_Context_Create", "void", ["uint8 *", "uint8 *"])([2, 0, 0, 0, 4, 0, 0, 0], contextResponse)
+    tbs.func("Tbsi_Context_Create", "void", ["uint8 *", "uint8 *"])([2, 0, 0, 0, 4, 0, 0, 0], contextResponse)
     const tbsContext = new DataView(contextResponse).getUint32(0, true)
 
     return (/**@type {number[]}*/ command) => {
@@ -1202,7 +1202,14 @@ export const /**Use the TPM to sign an `.exe`.*/ tpmSign = async (
                                         1,
                                         49,
                                         128,
-                                        ...(await (await fetch("https://timestamp.acs.microsoft.com", { method: "POST", body: Uint8Array.from([48, 55, 2, 1, 0, 48, 47, 48, 11, 6, 9, 96, 134, 72, 1, 101, 3, 4, 2, 1, 4, 32, ...new Uint8Array(await crypto.subtle.digest("sha-256", encryptedAttributes)), 1, 1, 255]) })).bytes()).slice(9),
+                                        ...(await (await fetch(
+                                            "https://timestamp.acs.microsoft.com",
+                                            {
+                                                method: "POST",
+                                                headers: { "content-type": "application/timestamp-query" },
+                                                body: Uint8Array.from([48, 55, 2, 1, 0, 48, 47, 48, 11, 6, 9, 96, 134, 72, 1, 101, 3, 4, 2, 1, 4, 32, ...new Uint8Array(await crypto.subtle.digest("sha-256", encryptedAttributes)), 1, 1, 255])
+                                            }
+                                        )).bytes()).slice(9),
                                         0,
                                         0,
                                         0,
